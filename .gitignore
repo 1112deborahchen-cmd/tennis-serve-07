@@ -3,6 +3,8 @@ data/raw/
 # 大型中間檔，可由 run_all.py 重新產生
 outputs/matches_clean.csv.gz
 outputs/logs/
+# 對話匯出檔只上傳教學平台，不公開
+docs/ai_logs/
 # 環境與機密
 .env
 .venv/
