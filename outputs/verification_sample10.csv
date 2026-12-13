@@ -1,0 +1,11 @@
+﻿season,tourney_name,round,winner_name,loser_name,score,w_ace,w_1stIn,w_svpt,w_1stWon,w_2ndWon,l_ace,l_1stIn,l_svpt,l_1stWon,l_2ndWon,official_url,官網_w_ace,官網_w_1st_in%,官網_w_1st_won%,官網_w_2nd_won%,官網_l_ace,官網_l_1st_in%,官網_l_1st_won%,官網_l_2nd_won%,是否一致,備註
+2024,Roland Garros,R32,Corentin Moutet,Sebastian Ofner,3-6 6-4 6-4 6-1,5.0,79.0,102.0,53.0,16.0,1.0,81.0,106.0,46.0,13.0,,,,,,,,,,,
+2020,Adelaide,R16,Alex Bolt,Jan Lennard Struff,6-3 6-4,5.0,35.0,56.0,28.0,13.0,8.0,33.0,54.0,23.0,10.0,,,,,,,,,,,
+2023,Stuttgart,R16,Jan Lennard Struff,Tommy Paul,7-6(4) 7-6(5),21.0,50.0,70.0,45.0,10.0,10.0,56.0,83.0,42.0,13.0,,,,,,,,,,,
+2017,Budapest,R32,Robin Haase,Diego Schwartzman,6-1 6-3,2.0,25.0,41.0,21.0,8.0,0.0,29.0,49.0,12.0,10.0,,,,,,,,,,,
+2021,Newport,QF,Kevin Anderson,Jack Sock,6-7(5) 6-2 6-4,20.0,48.0,84.0,43.0,19.0,4.0,64.0,108.0,46.0,16.0,,,,,,,,,,,
+2016,Rotterdam,QF,Gael Monfils,Alexander Zverev,7-6(4) 6-3,9.0,47.0,75.0,36.0,16.0,4.0,49.0,75.0,36.0,11.0,,,,,,,,,,,
+2021,Australian Open,R64,Radu Albot,Christopher Oconnell,6-2 7-5 7-6(8),5.0,76.0,103.0,58.0,15.0,12.0,66.0,104.0,46.0,18.0,,,,,,,,,,,
+2019,Queen's Club,R16,Stefanos Tsitsipas,Jeremy Chardy,4-6 7-6(0) 7-6(4),12.0,82.0,114.0,62.0,11.0,8.0,92.0,139.0,59.0,24.0,,,,,,,,,,,
+2019,Australian Open,R64,Pierre Hugues Herbert,Hyeon Chung,6-2 1-6 6-2 6-4,13.0,62.0,96.0,49.0,16.0,2.0,60.0,94.0,37.0,20.0,,,,,,,,,,,
+2019,Sofia,QF,Daniil Medvedev,Martin Klizan,6-4 6-1,9.0,26.0,38.0,22.0,10.0,3.0,41.0,66.0,21.0,13.0,,,,,,,,,,,

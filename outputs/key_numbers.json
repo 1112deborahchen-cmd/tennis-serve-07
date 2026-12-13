@@ -1,0 +1,9 @@
+{
+  "atp_matches": 27026,
+  "wta_matches": 24519,
+  "atp_first_won_higher_wins": 0.8274,
+  "atp_second_won_higher_wins": 0.7775,
+  "atp_ace_rate_higher_wins": 0.6422,
+  "atp_first_in_higher_wins": 0.5701,
+  "atp_rank_baseline": 0.646
+}

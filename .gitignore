@@ -1,0 +1,13 @@
+# 原始資料（授權要求標示與相同方式分享；不重新散布，改附下載腳本與雜湊）
+data/raw/
+# 大型中間檔，可由 run_all.py 重新產生
+outputs/matches_clean.csv.gz
+outputs/logs/
+# 環境與機密
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/settings.local.json
