@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>發球值多少分？職業網球的發球數據與勝率</title>
+<meta name="description" content="2015–2025 年 ATP／WTA 巡迴賽 5 萬場比賽：哪一項發球數據和贏球關係最強？場地會改變嗎？">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --muted: #9c9c9c;
+  --good-ink: #006c10; --accent-wash: rgba(37,125,224,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --muted: #6b6b6b;
+    --good-ink: #53c556; --accent-wash: rgba(51,140,237,0.12);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; }
+h1 { font-size: 30px; line-height: 1.3; margin: 0 0 6px; letter-spacing: .01em; }
+h2 { font-size: 21px; margin: 0 0 4px; }
+h3 { font-size: 16px; margin: 18px 0 6px; }
+p { margin: 6px 0 10px; }
+.sub { color: var(--ink-2); margin: 0 0 22px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 22px 22px 18px; margin: 18px 0; }
+.lede { font-size: 17px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0 4px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.tile .label { color: var(--ink-2); font-size: 14px; }
+.tile .value { font-size: 32px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
+.tile .note { color: var(--ink-2); font-size: 13px; }
+.filters { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; border-bottom: 1px solid var(--grid); }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink); padding: 6px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.flabel { color: var(--ink-2); font-size: 14px; margin-right: 6px; }
+select, input[type=number] { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--ink-2); margin: 4px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.key-line { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
+.key-dash { width: 16px; height: 0; border-top: 1.5px dashed var(--ink-2); display: inline-block; }
+.caption { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring);
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; min-width: 150px; opacity: 0; transition: opacity .08s; z-index: 4; }
+.tip strong { font-size: 15px; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .muted { color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+details { margin-top: 8px; }
+#calc-out, details > div, #tb-def, #tb-clean { overflow-x: auto; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.callout { background: var(--accent-wash); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+ol.tight, ul.tight { margin: 6px 0; padding-left: 22px; }
+ol.tight li, ul.tight li { margin: 4px 0; }
+.calc { display: grid; grid-template-columns: 140px repeat(2, minmax(90px, 1fr)); gap: 6px 10px; align-items: center; max-width: 520px; }
+.calc input { width: 100%; }
+.calc .h { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+.ok { color: var(--good-ink); font-weight: 600; }
+footer { color: var(--ink-2); font-size: 13px; margin-top: 30px; }
+a { color: var(--s1); }
+.hit { fill: transparent; cursor: default; }
+.hit:focus { outline: none; }
+@media (max-width: 640px) { h1 { font-size: 24px; } .card { padding: 16px 12px; } .filters { position: static; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>發球值多少分？職業網球的發球數據與勝率</h1>
+    <p class="sub">給大學網球教練的情報報告｜2015–2025 年 ATP 男子／WTA 女子巡迴賽，<span id="nTotal">—</span> 場單打比賽</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-summary">
+    <h2 id="h-summary">結論先行（三分鐘可行動）</h2>
+    <ol class="tight lede" id="bullets"></ol>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <nav class="filters" aria-label="篩選">
+    <div><span class="flabel">巡迴賽</span><span class="seg" id="f-tour" role="group" aria-label="巡迴賽"></span></div>
+    <div><span class="flabel">場地</span><span class="seg" id="f-surf" role="group" aria-label="場地"></span></div>
+    <div class="flabel" id="f-n"></div>
+  </nav>
+
+  <section class="card" aria-labelledby="h-a">
+    <h2 id="h-a">① 哪一項發球數據和贏球關係最強？</h2>
+    <p>同一場比賽裡，兩位球員比較某項數據，<b>數據較高的一方最後贏球的比例</b>。50% 代表跟丟銅板一樣（和勝負無關），越靠右關係越強。虛線是比較基準：「世界排名較高的一方」贏球的比例。</p>
+    <div class="legend" id="lg-a"></div>
+    <div class="chart" id="ch-a"></div>
+    <p class="caption" id="cap-a"></p>
+    <details><summary>顯示資料表</summary><div id="tb-a"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="h-b">
+    <h2 id="h-b">② 場地類型會改變這些關係嗎？</h2>
+    <p>同一項數據在硬地、紅土、草地分別算一次「數據較高者勝率」。線段是 95% 信賴區間；區間不重疊才算明顯不同。</p>
+    <div class="legend" id="lg-b"></div>
+    <div class="chart" id="ch-b"></div>
+    <p class="caption" id="cap-b"></p>
+    <details><summary>顯示資料表與草地 vs 紅土檢定</summary><div id="tb-b"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="h-c">
+    <h2 id="h-c">③ 差多少，贏球機率就差多少？</h2>
+    <p>橫軸是「我 − 對手」在某項數據上的差距，縱軸是此差距下我方實際贏球的比例（每組至少 30 場）。</p>
+    <p><label class="flabel" for="sel-metric">指標</label><select id="sel-metric"></select></p>
+    <div class="legend" id="lg-c"></div>
+    <div class="chart" id="ch-c"></div>
+    <p class="caption" id="cap-c"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-d">
+    <h2 id="h-d">④ 同時考慮四項數據，誰最重要？</h2>
+    <p>把四項比率（雙方差值，已標準化）同時放進邏輯迴歸。係數越大，代表「控制其他三項後」這項數據多好一個標準差，贏球的勝算提高越多。線段為 95% 信賴區間；碰到 0 代表控制其他數據後沒有額外關係。</p>
+    <div class="chart" id="ch-d"></div>
+    <p class="caption" id="cap-d"></p>
+    <details><summary>顯示資料表</summary><div id="tb-d"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="h-e">
+    <h2 id="h-e">⑤ 這個關係十年來穩定嗎？</h2>
+    <p>依球季計算所選指標的「數據較高者勝率」（全部場地；上方「場地」篩選不作用於此圖，「指標」與圖 ③ 共用）。</p>
+    <div class="chart" id="ch-e"></div>
+    <p class="caption" id="cap-e"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-def">
+    <h2 id="h-def">指標定義表</h2>
+    <p>所有比率都由原始次數換算，公式與 ATP 官網一致（雙誤算作二發失分）。右側為目前篩選下勝方與敗方的平均。</p>
+    <div id="tb-def"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-calc">
+    <h2 id="h-calc">動手算：輸入一場比賽的原始數據</h2>
+    <p>從官網比賽統計抄下兩位球員的原始次數，即時換算成比率，並標示誰在每項領先、該項歷史上「領先者勝率」是多少。預設是 2023 溫布頓男單決賽（Alcaraz 勝 Djokovic）——注意 Alcaraz 的一發進球率與二發得分率其實都<b>比較低</b>，卻在一發得分率領先而贏球。</p>
+    <div class="calc" id="calc"></div>
+    <div id="calc-out" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-rec">
+    <h2 id="h-rec">給教練的訓練建議</h2>
+    <ol class="tight">
+      <li><b>把「一發的品質」放在「一發的進球率」前面。</b>一發得分率較高者贏球約 8 成，一發進球率較高者只有 5 成多，甚至比「看世界排名猜」還不準。訓練上應以一發落點、速度與第三拍銜接（發球＋正拍）為主，而不是一味求穩、降速保進球率。</li>
+      <li><b>二發是第二優先，在紅土上更重要。</b>二發得分率是第二強的指標；男子紅土上二發得分率領先者的勝率明顯高於草地。紅土賽季前應加強二發的旋轉、深度與發後的第一拍防守。</li>
+      <li><b>不要追 Ace 數。</b>Ace 數受比賽長度影響（打越久 Ace 越多），改看 Ace 率也只和勝負中度相關；控制一發得分率後，Ace 率幾乎沒有額外關係——Ace 只是「一發拿分」的一種方式。草地上 Ace 的關係稍強，可在草地賽季前針對性練習。</li>
+      <li><b>男女有別。</b>女子比賽中一發得分率的區辨力比男子更高，而場地之間的差異較小；女子選手的訓練重點不必隨場地大幅調整。</li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="h-cannot">
+    <h2 id="h-cannot">本分析不能回答什麼</h2>
+    <ol class="tight">
+      <li><b>不能證明因果。</b>技術統計是「比賽結果的一部分」：一發得分率高，部分原因可能是對手回球差、或自己整體狀態好。我們看到的是關聯，不是「把一發得分率提高 5% 就會多贏 X 場」。</li>
+      <li><b>不能預測賽前勝負。</b>所有數字都來自<b>同一場比賽打完後</b>的統計；用賽前可知的資料（例如過去 52 週平均）預測下一場，是另一個問題（延伸方向）。</li>
+      <li><b>不能直接套用到大學球員。</b>資料只含職業巡迴賽正賽；大學層級的發球速度、回球能力、比賽節奏都不同，關係強弱可能改變。</li>
+      <li><b>不能回答「怎麼練」。</b>資料沒有發球速度、落點、旋轉，只知道結果是否得分；具體技術要靠教練的專業判斷與影片分析。</li>
+      <li><b>不能代表每一位球員。</b>這是數萬場的平均；大砲型與底線型選手的最佳策略可能不同，個別球員需要個別分析。</li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="h-data">
+    <h2 id="h-data">資料、清洗與查證</h2>
+    <p id="src"></p>
+    <h3>清洗紀錄（每一步刪掉幾場、為什麼）</h3>
+    <div id="tb-clean"></div>
+    <h3>查證摘要</h3>
+    <ul class="tight">
+      <li>數量檢查：每年大滿貫單打應為 127 場 × 4 = 508 場（2020 溫布頓停辦為 381 場），ATP、WTA 11 年全部相符。</li>
+      <li>公式手算：以 2023 溫布頓男單決賽逐一手算 7 個指標，與程式結果完全一致（見上方「動手算」預設值）。</li>
+      <li>極端值：發現 WTA 有數場比賽的發球次數被重複累加（例如兩盤比賽記錄 640 個發球分、72 個 Ace），以及兩場不同比賽有完全相同的發球分（疑似複製錯誤），已用「每局平均發球分 4–12 分」規則排除。Ace 最多的 3 場（Karlovic 75 個、Opelka 67 個、Isner 64 個）都是真實的長盤比賽，保留。</li>
+      <li>抽樣核對：隨機抽 10 場與 ATP 官網比賽統計逐欄比對（紀錄見專案 docs/04_查證紀錄.md）。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>資料：Jeff Sackmann 整理之 tennis_atp／tennis_wta 資料庫（<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>），本頁的彙總數字為衍生作品，同樣以 CC BY-NC-SA 4.0 授權、僅供非商業教學用途。原始倉庫已下架，本專案改用存檔鏡像並固定 commit。</p>
+    <p>課程：運動情報蒐集與大數據分析實務研究｜題目 07｜分析程式與重跑方式見 GitHub 專案 README。</p>
+  </footer>
+</main>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script>
+(function () {
+"use strict";
+var D = window.SERVE_DATA;
+var NS = "http://www.w3.org/2000/svg";
+var SURF = ["Hard", "Clay", "Grass"];
+var SURF_ZH = { All: "全部", Hard: "硬地", Clay: "紅土", Grass: "草地" };
+var SURF_VAR = { Hard: "--s1", Clay: "--s2", Grass: "--s3" };
+var TOUR_ZH = { atp: "ATP 男子", wta: "WTA 女子" };
+var ORDER = ["first_won", "second_won", "ace_rate", "aces", "first_in", "df_rate", "serve_won"];
+var state = { tour: "atp", surf: "All", metric: "first_won" };
+
+function cw(id) { return Math.max(320, Math.min(960, document.getElementById(id).clientWidth || 960)); }
+function NARROW() { return window.innerWidth < 640; }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function pct(x, d) { return (x * 100).toFixed(d == null ? 1 : d) + "%"; }
+function fmtNum(x) { return Math.round(x).toLocaleString("en-US"); }
+function M(k) { return D.metrics[k]; }
+function isPct(k) { return k !== "aces"; }
+function fmtVal(k, v) { return isPct(k) ? pct(v) : v.toFixed(2); }
+function fmtDiff(k, v) { return isPct(k) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(0) + " 個百分點" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " 個"; }
+function S() { return D.tours[state.tour].surfaces[state.surf]; }
+
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  for (var a in attrs) e.setAttribute(a, attrs[a]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, attrs) {
+  var t = el("text", Object.assign({ x: x, y: y, fill: css("--ink-2"), "font-size": 12 }, attrs || {}), parent);
+  t.textContent = s;
+  return t;
+}
+function h(tag, text, parent, cls) {
+  var e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---------- tooltip ---------- */
+var tip = document.getElementById("tip");
+function showTip(evt, rows, anchorEl) {
+  tip.textContent = "";
+  rows.forEach(function (r, i) {
+    var line = h("div", null, tip, "row");
+    if (r.color) { var k = h("span", null, line, "key-line"); k.style.borderColor = r.color; }
+    if (r.strong) h("strong", r.strong, line);
+    if (r.text) h("span", r.text, line, i === 0 && !r.strong ? "" : "muted");
+  });
+  var box;
+  if (evt && evt.clientX != null && evt.type !== "focus") box = { x: evt.clientX, y: evt.clientY };
+  else { var b = anchorEl.getBoundingClientRect(); box = { x: b.left + b.width / 2, y: b.top }; }
+  tip.style.opacity = 1;
+  var tw = tip.offsetWidth, th = tip.offsetHeight;
+  var x = box.x + window.scrollX + 14, y = box.y + window.scrollY - th - 10;
+  if (x + tw > window.scrollX + document.documentElement.clientWidth - 8) x = box.x + window.scrollX - tw - 14;
+  if (y < window.scrollY + 4) y = box.y + window.scrollY + 16;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+function hover(target, rowsFn, onEnter, onLeave) {
+  target.setAttribute("tabindex", "0");
+  target.addEventListener("pointermove", function (e) { showTip(e, rowsFn(), target); if (onEnter) onEnter(); });
+  target.addEventListener("focus", function (e) { showTip(e, rowsFn(), target); if (onEnter) onEnter(); });
+  target.addEventListener("pointerleave", function () { hideTip(); if (onLeave) onLeave(); });
+  target.addEventListener("blur", function () { hideTip(); if (onLeave) onLeave(); });
+}
+
+function table(container, head, rows, numCols) {
+  container.textContent = "";
+  var t = h("table", null, container), tr = h("tr", null, h("thead", null, t));
+  head.forEach(function (c, i) { h("th", c, tr, numCols && numCols.indexOf(i) >= 0 ? "num" : ""); });
+  var tb = h("tbody", null, t);
+  rows.forEach(function (r) {
+    var tr2 = h("tr", null, tb);
+    r.forEach(function (c, i) { h("td", c, tr2, numCols && numCols.indexOf(i) >= 0 ? "num" : ""); });
+  });
+}
+
+function svgFor(id, W, H) {
+  var c = document.getElementById(id);
+  c.textContent = "";
+  return el("svg", { viewBox: "0 0 " + W + " " + H, role: "img" }, c);
+}
+
+/* ---------- filters ---------- */
+function seg(id, options, key, labels) {
+  var box = document.getElementById(id);
+  box.textContent = "";
+  options.forEach(function (o) {
+    var b = h("button", labels[o], box);
+    b.type = "button";
+    b.setAttribute("aria-pressed", state[key] === o ? "true" : "false");
+    b.addEventListener("click", function () { state[key] = o; render(); });
+  });
+}
+
+/* ---------- summary ---------- */
+function summary() {
+  var kn = D.key_numbers;
+  document.getElementById("nTotal").textContent = fmtNum(kn.atp_matches + kn.wta_matches);
+  var atp = D.tours.atp.surfaces.All, wta = D.tours.wta.surfaces.All;
+  var a = function (k) { return atp.metrics[k].higher_wins.rate; };
+  var gvc = D.tours.atp.grass_vs_clay;
+  var ol = document.getElementById("bullets");
+  ol.textContent = "";
+  [
+    "一發得分率是四項發球數據中和贏球關係最強的：同一場比賽一發得分率較高的一方，男子贏 " + pct(a("first_won")) + "、女子贏 " + pct(wta.metrics.first_won.higher_wins.rate) + "，遠高於「世界排名較高者」的 " + pct(atp.baseline_rank.rate) + "。",
+    "強弱順序：一發得分率 ＞ 二發得分率（" + pct(a("second_won")) + "）＞ Ace 率（" + pct(a("ace_rate")) + "）＞ 一發進球率（" + pct(a("first_in")) + "，接近丟銅板）。同時考慮四項時，Ace 率幾乎沒有額外貢獻。",
+    "場地有影響但不大：男子草地上 Ace 率的關係比紅土強 " + Math.abs(gvc.ace_rate.diff * 100).toFixed(1) + " 個百分點，紅土上二發得分率的關係比草地強 " + Math.abs(gvc.second_won.diff * 100).toFixed(1) + " 個百分點；一發得分率在三種場地都是第一名。"
+  ].forEach(function (s) { h("li", s, ol); });
+  var tiles = document.getElementById("tiles");
+  tiles.textContent = "";
+  [
+    ["一發得分率較高者勝率", pct(a("first_won")), "ATP 2015–2025，" + fmtNum(atp.metrics.first_won.higher_wins.n) + " 場"],
+    ["比較基準：排名較高者勝率", pct(atp.baseline_rank.rate), "同一批比賽，" + fmtNum(atp.baseline_rank.n) + " 場"],
+    ["一發進球率較高者勝率", pct(a("first_in")), "比排名還不準"],
+    ["分析場數", fmtNum(kn.atp_matches + kn.wta_matches), "ATP " + fmtNum(kn.atp_matches) + "／WTA " + fmtNum(kn.wta_matches)]
+  ].forEach(function (t) {
+    var d = h("div", null, tiles, "tile");
+    h("div", t[0], d, "label"); h("div", t[1], d, "value"); h("div", t[2], d, "note");
+  });
+}
+
+/* ---------- chart A: dot plot of higher-wins ---------- */
+function chartA() {
+  var s = S(), base = s.baseline_rank.rate;
+  var rows = ORDER.slice().sort(function (x, y) { return s.metrics[y].higher_wins.rate - s.metrics[x].higher_wins.rate; });
+  var W = cw("ch-a"), rowH = 40, top = 30, left = NARROW() ? 96 : 190, right = NARROW() ? 50 : 70, H = top + rows.length * rowH + 34;
+  var svg = svgFor("ch-a", W, H);
+  svg.setAttribute("aria-label", "各項發球數據較高者的贏球比例，" + TOUR_ZH[state.tour] + "，" + SURF_ZH[state.surf]);
+  var x0 = 0.3, x1 = 1.0;
+  var X = function (v) { return left + (v - x0) / (x1 - x0) * (W - left - right); };
+  (NARROW() ? [0.3, 0.5, 0.7, 0.9] : [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]).forEach(function (v) {
+    el("line", { x1: X(v), x2: X(v), y1: top - 8, y2: H - 30, stroke: css("--grid"), "stroke-width": 1 }, svg);
+    txt(svg, X(v), H - 12, pct(v, 0), { "text-anchor": "middle" });
+  });
+  // reference lines
+  [[0.5, NARROW() ? "50%" : "丟銅板 50%"], [base, (NARROW() ? "排名 " : "排名較高者 ") + pct(base)]].forEach(function (r, i) {
+    el("line", { x1: X(r[0]), x2: X(r[0]), y1: top - 12, y2: H - 30, stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+    txt(svg, X(r[0]) + (i ? 4 : -4), top - 16, r[1], { "text-anchor": i ? "start" : "end", fill: css("--ink-2") });
+  });
+  rows.forEach(function (k, i) {
+    var m = s.metrics[k], hw = m.higher_wins, y = top + i * rowH + rowH / 2;
+    var core = M(k).core, color = core ? css("--s1") : css("--muted");
+    var lab = txt(svg, left - 12, y + 5, M(k).name, { "text-anchor": "end", fill: css("--ink"), "font-size": NARROW() ? 12 : 14, "font-weight": core ? 600 : 400 });
+    el("line", { x1: X(hw.lo), x2: X(hw.hi), y1: y, y2: y, stroke: color, "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    var dot = el("circle", { cx: X(hw.rate), cy: y, r: 6, fill: color, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    txt(svg, X(hw.hi) + 8, y + 5, pct(hw.rate), { fill: css("--ink"), "font-size": 13 });
+    var hit = el("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, class: "hit" }, svg);
+    hover(hit, function () {
+      return [{ strong: pct(hw.rate), text: M(k).name + "較高者勝率" },
+        { text: "95% 信賴區間 " + pct(hw.lo) + "–" + pct(hw.hi) },
+        { text: "勝方平均 " + fmtVal(k, m.winner_mean) + "｜敗方平均 " + fmtVal(k, m.loser_mean) },
+        { text: "樣本 " + fmtNum(hw.n) + " 場（平手 " + fmtNum(hw.ties) + " 場不計）" }];
+    }, function () { dot.setAttribute("r", 8); }, function () { dot.setAttribute("r", 6); });
+  });
+  var lg = document.getElementById("lg-a"); lg.textContent = "";
+  [["--s1", "核心四項（題目指定）"], ["--muted", "補充指標"]].forEach(function (l) {
+    var sp = h("span", null, lg), d = h("span", null, sp, "key-dot"); d.style.background = css(l[0]); sp.appendChild(document.createTextNode(l[1]));
+  });
+  var sp2 = h("span", null, lg); h("span", null, sp2, "key-dash"); sp2.appendChild(document.createTextNode("比較基準"));
+  document.getElementById("cap-a").textContent = TOUR_ZH[state.tour] + "｜" + SURF_ZH[state.surf] + "｜" + D.source.years.join("–") + " 年｜n = " + fmtNum(s.n_matches) + " 場。「發球總得分率」幾乎等於比賽結果本身（贏較多發球分的人通常贏球），僅供對照，不建議當成訓練指標。雙誤率越低越好：較高者勝率 " + pct(s.metrics.df_rate.higher_wins.rate) + " 代表雙誤率較低的一方贏 " + pct(1 - s.metrics.df_rate.higher_wins.rate) + "。";
+  table(document.getElementById("tb-a"), ["指標", "較高者勝率", "95% CI", "勝方平均", "敗方平均", "場數"],
+    rows.map(function (k) { var m = s.metrics[k], hw = m.higher_wins; return [M(k).name, pct(hw.rate), pct(hw.lo) + "–" + pct(hw.hi), fmtVal(k, m.winner_mean), fmtVal(k, m.loser_mean), fmtNum(hw.n)]; }), [1, 3, 4, 5]);
+}
+
+/* ---------- chart B: by surface ---------- */
+function chartB() {
+  var T = D.tours[state.tour];
+  var rows = ORDER.filter(function (k) { return k !== "serve_won"; });
+  var W = cw("ch-b"), rowH = 54, top = 16, left = NARROW() ? 96 : 190, right = NARROW() ? 20 : 60, H = top + rows.length * rowH + 30;
+  var svg = svgFor("ch-b", W, H);
+  svg.setAttribute("aria-label", "依場地分組的數據較高者勝率，" + TOUR_ZH[state.tour]);
+  var x0 = 0.3, x1 = 0.95;
+  var X = function (v) { return left + (v - x0) / (x1 - x0) * (W - left - right); };
+  (NARROW() ? [0.3, 0.5, 0.7, 0.9] : [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]).forEach(function (v) {
+    el("line", { x1: X(v), x2: X(v), y1: top, y2: H - 28, stroke: css("--grid") }, svg);
+    txt(svg, X(v), H - 10, pct(v, 0), { "text-anchor": "middle" });
+  });
+  el("line", { x1: X(0.5), x2: X(0.5), y1: top, y2: H - 28, stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  rows.forEach(function (k, i) {
+    var y0 = top + i * rowH;
+    if (i) el("line", { x1: 0, x2: W, y1: y0, y2: y0, stroke: css("--grid") }, svg);
+    txt(svg, left - 12, y0 + rowH / 2 + 5, M(k).name, { "text-anchor": "end", fill: css("--ink"), "font-size": NARROW() ? 12 : 14, "font-weight": M(k).core ? 600 : 400 });
+    SURF.forEach(function (sf, j) {
+      var hw = T.surfaces[sf].metrics[k].higher_wins, y = y0 + 13 + j * 14, c = css(SURF_VAR[sf]);
+      var dim = state.surf !== "All" && state.surf !== sf;
+      var g = el("g", { opacity: dim ? 0.3 : 1 }, svg);
+      el("line", { x1: X(hw.lo), x2: X(hw.hi), y1: y, y2: y, stroke: c, "stroke-width": 2, "stroke-linecap": "round" }, g);
+      var dot = el("circle", { cx: X(hw.rate), cy: y, r: 5, fill: c, stroke: css("--surface"), "stroke-width": 2 }, g);
+      var hit = el("rect", { x: X(0.3), y: y - 7, width: X(0.95) - X(0.3), height: 14, class: "hit" }, svg);
+      hover(hit, function () {
+        return [{ color: c, strong: pct(hw.rate), text: SURF_ZH[sf] + "｜" + M(k).name },
+          { text: "95% CI " + pct(hw.lo) + "–" + pct(hw.hi) + "｜" + fmtNum(hw.n) + " 場" }];
+      }, function () { dot.setAttribute("r", 7); }, function () { dot.setAttribute("r", 5); });
+    });
+  });
+  var lg = document.getElementById("lg-b"); lg.textContent = "";
+  SURF.forEach(function (sf) {
+    var sp = h("span", null, lg), d = h("span", null, sp, "key-dot"); d.style.background = css(SURF_VAR[sf]);
+    sp.appendChild(document.createTextNode(SURF_ZH[sf] + "（" + fmtNum(T.surfaces[sf].n_matches) + " 場）"));
+  });
+  var g = T.grass_vs_clay, sig = Object.keys(g).filter(function (k) { return g[k].p < 0.05 && k !== "serve_won"; });
+  document.getElementById("cap-b").textContent = TOUR_ZH[state.tour] + "｜草地 vs 紅土兩比例 z 檢定，p < 0.05 的指標：" +
+    (sig.length ? sig.map(function (k) { return M(k).name + "（草地" + (g[k].diff > 0 ? "高" : "低") + " " + Math.abs(g[k].diff * 100).toFixed(1) + " 個百分點）"; }).join("、") : "無") +
+    "。同時做多項檢定，p 值接近 0.05 的結果要保守解讀。";
+  var trs = [];
+  rows.forEach(function (k) {
+    var r = [M(k).name];
+    SURF.forEach(function (sf) { r.push(pct(T.surfaces[sf].metrics[k].higher_wins.rate)); });
+    r.push((g[k].diff > 0 ? "+" : "") + (g[k].diff * 100).toFixed(1) + " pp"); r.push(String(g[k].p));
+    trs.push(r);
+  });
+  table(document.getElementById("tb-b"), ["指標", "硬地", "紅土", "草地", "草地 − 紅土", "p 值"], trs, [1, 2, 3, 4, 5]);
+}
+
+/* ---------- chart C: dose-response ---------- */
+function niceTicks(a, b, n) {
+  var step = Math.pow(10, Math.floor(Math.log10((b - a) / n))), err = (b - a) / n / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  var t = [], v = Math.ceil(a / step) * step;
+  for (; v <= b + 1e-9; v += step) t.push(Math.round(v / step) * step);
+  return t;
+}
+function chartC() {
+  var k = state.metric, T = D.tours[state.tour];
+  var surfs = state.surf === "All" ? SURF : [state.surf];
+  var all = [];
+  surfs.forEach(function (sf) { all = all.concat(T.surfaces[sf].metrics[k].curve); });
+  var xs = all.map(function (p) { return p.x; });
+  var lim = Math.max(Math.abs(Math.min.apply(null, xs)), Math.abs(Math.max.apply(null, xs)));
+  var W = cw("ch-c"), H = NARROW() ? 300 : 380, L = 44, R = NARROW() ? 44 : 90, Tp = 16, B = 44;
+  var svg = svgFor("ch-c", W, H);
+  svg.setAttribute("aria-label", M(k).name + "差距與贏球機率");
+  var X = function (v) { return L + (v + lim) / (2 * lim) * (W - L - R); };
+  var Y = function (v) { return Tp + (1 - v) * (H - Tp - B); };
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    txt(svg, L - 8, Y(v) + 4, pct(v, 0), { "text-anchor": "end" });
+  });
+  niceTicks(-lim, lim, NARROW() ? 4 : 8).forEach(function (v) {
+    txt(svg, X(v), H - B + 18, isPct(k) ? (v > 0 ? "+" : "") + Math.round(v * 100) : (v > 0 ? "+" : "") + v, { "text-anchor": "middle" });
+  });
+  txt(svg, (L + W - R) / 2, H - 6, isPct(k) ? "我 − 對手（百分點）" : "我 − 對手（個）", { "text-anchor": "middle" });
+  el("line", { x1: L, x2: W - R, y1: Y(0.5), y2: Y(0.5), stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  el("line", { x1: X(0), x2: X(0), y1: Tp, y2: H - B, stroke: css("--axis") }, svg);
+  var series = surfs.map(function (sf) {
+    var c = css(SURF_VAR[sf]), pts = T.surfaces[sf].metrics[k].curve;
+    var d = pts.map(function (p, i) { return (i ? "L" : "M") + X(p.x).toFixed(1) + "," + Y(p.p).toFixed(1); }).join("");
+    el("path", { d: d, fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    var last = pts[pts.length - 1];
+    el("circle", { cx: X(last.x), cy: Y(last.p), r: 4, fill: c, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    return { sf: sf, c: c, pts: pts };
+  });
+  // end labels (only when one series, to avoid collisions; legend carries identity otherwise)
+  if (series.length === 1) {
+    var lp = series[0].pts[series[0].pts.length - 1];
+    txt(svg, X(lp.x) + 8, Y(lp.p) + 4, pct(lp.p, 0), { fill: css("--ink") });
+  }
+  // crosshair
+  var cross = el("line", { y1: Tp, y2: H - B, stroke: css("--ink-2"), "stroke-width": 1, opacity: 0 }, svg);
+  var ov = el("rect", { x: L, y: Tp, width: W - L - R, height: H - Tp - B, class: "hit" }, svg);
+  var xsAll = Array.from(new Set(all.map(function (p) { return p.x; }))).sort(function (a, b) { return a - b; });
+  var curX = 0;
+  function rows() {
+    var out = [{ strong: M(k).name + "差距 " + fmtDiff(k, curX) }];
+    series.forEach(function (s) {
+      var p = s.pts.filter(function (q) { return q.x === curX; })[0];
+      out.push(p ? { color: s.c, strong: pct(p.p), text: SURF_ZH[s.sf] + "（" + fmtNum(p.n) + " 場，CI " + pct(p.lo, 0) + "–" + pct(p.hi, 0) + "）" }
+        : { color: s.c, text: SURF_ZH[s.sf] + "：樣本不足 30 場" });
+    });
+    return out;
+  }
+  function snap(e) {
+    var r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * W;
+    var v = (vx - L) / (W - L - R) * 2 * lim - lim;
+    curX = xsAll.reduce(function (a, b) { return Math.abs(b - v) < Math.abs(a - v) ? b : a; });
+    cross.setAttribute("x1", X(curX)); cross.setAttribute("x2", X(curX)); cross.setAttribute("opacity", 1);
+  }
+  ov.addEventListener("pointermove", function (e) { snap(e); showTip(e, rows(), ov); });
+  ov.addEventListener("pointerleave", function () { cross.setAttribute("opacity", 0); hideTip(); });
+  ov.setAttribute("tabindex", "0");
+  ov.addEventListener("keydown", function (e) {
+    var i = xsAll.indexOf(curX); if (i < 0) i = Math.floor(xsAll.length / 2);
+    if (e.key === "ArrowRight") i = Math.min(i + 1, xsAll.length - 1); else if (e.key === "ArrowLeft") i = Math.max(i - 1, 0); else return;
+    e.preventDefault(); curX = xsAll[i];
+    cross.setAttribute("x1", X(curX)); cross.setAttribute("x2", X(curX)); cross.setAttribute("opacity", 1);
+    showTip(null, rows(), ov);
+  });
+  ov.addEventListener("blur", function () { cross.setAttribute("opacity", 0); hideTip(); });
+  var lg = document.getElementById("lg-c"); lg.textContent = "";
+  series.forEach(function (s) { var sp = h("span", null, lg), d = h("span", null, sp, "key-line"); d.style.borderColor = s.c; sp.appendChild(document.createTextNode(SURF_ZH[s.sf])); });
+  var sp = h("span", null, lg); h("span", null, sp, "key-dash"); sp.appendChild(document.createTextNode("50%（無關）"));
+  var p10 = function (sf) { var c = T.surfaces[sf].metrics[k].curve.filter(function (q) { return Math.abs(q.x - (k === "aces" ? 4 : (k === "df_rate" ? 0.02 : 0.06))) < 1e-9; })[0]; return c; };
+  var ex = p10(surfs[0]);
+  document.getElementById("cap-c").textContent = TOUR_ZH[state.tour] + "｜" + D.source.years.join("–") + "｜滑鼠移到圖上或用方向鍵查看每一組。" +
+    (ex ? "例：" + SURF_ZH[surfs[0]] + "上" + M(k).name + "領先對手 " + fmtDiff(k, ex.x) + " 時，實際贏球 " + pct(ex.p) + "（" + fmtNum(ex.n) + " 場）。" : "");
+}
+
+/* ---------- chart D: logit ---------- */
+function chartD() {
+  var s = S(), rows = s.logit.slice().sort(function (a, b) { return b.coef - a.coef; });
+  var W = cw("ch-d"), rowH = 44, top = 16, left = NARROW() ? 96 : 190, right = NARROW() ? 44 : 80, H = top + rows.length * rowH + 34;
+  var svg = svgFor("ch-d", W, H);
+  svg.setAttribute("aria-label", "多變量邏輯迴歸標準化係數");
+  var mx = 0; s.logit.forEach(function (r) { mx = Math.max(mx, r.coef + 1.96 * r.se); });
+  var x0 = -1, x1 = Math.ceil(mx);
+  var X = function (v) { return left + (v - x0) / (x1 - x0) * (W - left - right); };
+  for (var v = x0; v <= x1; v++) {
+    el("line", { x1: X(v), x2: X(v), y1: top, y2: H - 30, stroke: v === 0 ? css("--axis") : css("--grid") }, svg);
+    txt(svg, X(v), H - 12, String(v), { "text-anchor": "middle" });
+  }
+  rows.forEach(function (r, i) {
+    var y = top + i * rowH + rowH / 2, lo = r.coef - 1.96 * r.se, hi = r.coef + 1.96 * r.se, c = css("--s1");
+    txt(svg, left - 12, y + 5, M(r.metric).name, { "text-anchor": "end", fill: css("--ink"), "font-size": NARROW() ? 12 : 14 });
+    el("line", { x1: X(lo), x2: X(hi), y1: y, y2: y, stroke: c, "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    var dot = el("circle", { cx: X(r.coef), cy: y, r: 6, fill: c, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    txt(svg, X(Math.max(hi, 0)) + 8, y + 5, r.coef.toFixed(2), { fill: css("--ink"), "font-size": 13 });
+    var hit = el("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, class: "hit" }, svg);
+    hover(hit, function () {
+      return [{ strong: r.coef.toFixed(2), text: M(r.metric).name + " 標準化係數" },
+        { text: "95% CI " + lo.toFixed(2) + " ～ " + hi.toFixed(2) },
+        { text: "1 個標準差 = 雙方差 " + (r.sd_diff * 100).toFixed(1) + " 個百分點" },
+        { text: "勝算倍數 ×" + Math.exp(r.coef).toFixed(2) }];
+    }, function () { dot.setAttribute("r", 8); }, function () { dot.setAttribute("r", 6); });
+  });
+  var ace = s.logit.filter(function (r) { return r.metric === "ace_rate"; })[0];
+  document.getElementById("cap-d").textContent = TOUR_ZH[state.tour] + "｜" + SURF_ZH[state.surf] + "｜n = " + fmtNum(s.n_matches) + "。Ace 率係數 " + ace.coef.toFixed(2) +
+    "：Ace 已經算在一發得分裡，控制一發得分率後，Ace 率幾乎沒有額外資訊。四項指標彼此相關，係數只代表「在這組變數下」的相對重要性。";
+  table(document.getElementById("tb-d"), ["指標", "係數", "標準誤", "95% CI", "1 SD（雙方差）"],
+    rows.map(function (r) { return [M(r.metric).name, r.coef.toFixed(3), r.se.toFixed(3), (r.coef - 1.96 * r.se).toFixed(2) + " ～ " + (r.coef + 1.96 * r.se).toFixed(2), (r.sd_diff * 100).toFixed(1) + " pp"]; }), [1, 2, 3, 4]);
+}
+
+/* ---------- chart E: by season ---------- */
+function chartE() {
+  var k = state.metric, rows = D.tours[state.tour].by_season;
+  var W = cw("ch-e"), H = 260, L = 44, R = NARROW() ? 50 : 70, Tp = 14, B = 34;
+  var svg = svgFor("ch-e", W, H);
+  svg.setAttribute("aria-label", M(k).name + "較高者勝率的年度變化");
+  var vals = rows.map(function (r) { return r[k]; });
+  var y0 = Math.min(0.5, Math.floor(Math.min.apply(null, vals) * 20) / 20), y1 = Math.min(1, Math.ceil(Math.max.apply(null, vals) * 20) / 20);
+  var X = function (i) { return L + i / (rows.length - 1) * (W - L - R); };
+  var Y = function (v) { return Tp + (y1 - v) / (y1 - y0) * (H - Tp - B); };
+  niceTicks(y0, y1, 4).forEach(function (v) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    txt(svg, L - 8, Y(v) + 4, pct(v, 0), { "text-anchor": "end" });
+  });
+  rows.forEach(function (r, i) { if (!NARROW() || i % 2 === 0) txt(svg, X(i), H - 10, String(r.season), { "text-anchor": "middle" }); });
+  if (y0 <= 0.5) el("line", { x1: L, x2: W - R, y1: Y(0.5), y2: Y(0.5), stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  var c = css("--s1");
+  el("path", { d: rows.map(function (r, i) { return (i ? "L" : "M") + X(i) + "," + Y(r[k]); }).join(""), fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  var last = rows[rows.length - 1];
+  el("circle", { cx: X(rows.length - 1), cy: Y(last[k]), r: 4, fill: c, stroke: css("--surface"), "stroke-width": 2 }, svg);
+  txt(svg, X(rows.length - 1) + 8, Y(last[k]) + 4, pct(last[k]), { fill: css("--ink") });
+  var cross = el("line", { y1: Tp, y2: H - B, stroke: css("--ink-2"), opacity: 0 }, svg);
+  var ov = el("rect", { x: L - 20, y: Tp, width: W - L - R + 40, height: H - Tp - B, class: "hit" }, svg);
+  var cur = rows.length - 1;
+  function tipRows() { var r = rows[cur]; return [{ strong: pct(r[k]), text: r.season + " 年｜" + M(k).name + "較高者勝率" }, { text: "該季平均 " + fmtVal(k, r[k + "_mean"]) + "｜" + fmtNum(r.n) + " 場" }]; }
+  function place() { cross.setAttribute("x1", X(cur)); cross.setAttribute("x2", X(cur)); cross.setAttribute("opacity", 1); }
+  ov.addEventListener("pointermove", function (e) {
+    var b = svg.getBoundingClientRect(), vx = (e.clientX - b.left) / b.width * W;
+    cur = Math.max(0, Math.min(rows.length - 1, Math.round((vx - L) / (W - L - R) * (rows.length - 1))));
+    place(); showTip(e, tipRows(), ov);
+  });
+  ov.addEventListener("pointerleave", function () { cross.setAttribute("opacity", 0); hideTip(); });
+  ov.setAttribute("tabindex", "0");
+  ov.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") cur = Math.min(cur + 1, rows.length - 1); else if (e.key === "ArrowLeft") cur = Math.max(cur - 1, 0); else return;
+    e.preventDefault(); place(); showTip(null, tipRows(), ov);
+  });
+  ov.addEventListener("blur", function () { cross.setAttribute("opacity", 0); hideTip(); });
+  var mn = Math.min.apply(null, vals), mxv = Math.max.apply(null, vals);
+  document.getElementById("cap-e").textContent = TOUR_ZH[state.tour] + "｜全部場地｜" + M(k).name + "：11 季介於 " + pct(mn) + "–" + pct(mxv) + "。2020 年因疫情場次較少。";
+}
+
+/* ---------- definitions ---------- */
+function defs() {
+  var s = S();
+  table(document.getElementById("tb-def"), ["指標", "公式（Sackmann 欄位）", "類別", "勝方平均", "敗方平均", "全體平均"],
+    ORDER.map(function (k) { var m = s.metrics[k]; return [M(k).name, M(k).formula, M(k).core ? "核心" : "補充", fmtVal(k, m.winner_mean), fmtVal(k, m.loser_mean), fmtVal(k, m.all_mean)]; }), [3, 4, 5]);
+}
+
+/* ---------- calculator ---------- */
+var CALC_FIELDS = [["ace", "Ace"], ["df", "雙誤"], ["svpt", "發球分 svpt"], ["fi", "一發進球 1stIn"], ["fw", "一發得分 1stWon"], ["sw", "二發得分 2ndWon"]];
+var calcVals = { A: { ace: 9, df: 7, svpt: 150, fi: 94, fw: 66, sw: 28 }, B: { ace: 2, df: 3, svpt: 184, fi: 118, fw: 73, sw: 37 } };
+function buildCalc() {
+  var box = document.getElementById("calc");
+  h("div", "", box, "h"); h("div", "球員 A（Alcaraz）", box, "h"); h("div", "球員 B（Djokovic）", box, "h");
+  CALC_FIELDS.forEach(function (f) {
+    h("label", f[1], box).htmlFor = "c-A-" + f[0];
+    ["A", "B"].forEach(function (p) {
+      var i = h("input", null, box); i.type = "number"; i.min = 0; i.id = "c-" + p + "-" + f[0]; i.value = calcVals[p][f[0]];
+      i.setAttribute("aria-label", "球員 " + p + " " + f[1]);
+      i.addEventListener("input", function () { calcVals[p][f[0]] = Number(i.value); calc(); });
+    });
+  });
+  calc();
+}
+function metricsOf(v) {
+  return { first_in: v.fi / v.svpt, first_won: v.fw / v.fi, second_won: v.sw / (v.svpt - v.fi), aces: v.ace, ace_rate: v.ace / v.svpt, df_rate: v.df / v.svpt, serve_won: (v.fw + v.sw) / v.svpt };
+}
+function calc() {
+  var out = document.getElementById("calc-out"); out.textContent = "";
+  var a = calcVals.A, b = calcVals.B, errs = [];
+  [["A", a], ["B", b]].forEach(function (p) {
+    var v = p[1];
+    if (!(v.svpt > 0 && v.fi > 0 && v.svpt > v.fi)) errs.push("球員 " + p[0] + "：需要 發球分 > 一發進球 > 0");
+    if (v.fw > v.fi) errs.push("球員 " + p[0] + "：一發得分不可能大於一發進球");
+    if (v.sw > v.svpt - v.fi) errs.push("球員 " + p[0] + "：二發得分不可能大於二發數（發球分 − 一發進球）");
+    if (v.df > v.svpt - v.fi) errs.push("球員 " + p[0] + "：雙誤不可能大於二發數");
+  });
+  if (errs.length) { errs.forEach(function (e) { h("p", "⚠ " + e, out); }); return; }
+  var ma = metricsOf(a), mb = metricsOf(b), s = S(), rows = [];
+  ORDER.forEach(function (k) {
+    var lead = ma[k] === mb[k] ? "平手" : (k === "df_rate" ? (ma[k] < mb[k] ? "A 較少" : "B 較少") : (ma[k] > mb[k] ? "A" : "B"));
+    var hw = s.metrics[k].higher_wins.rate;
+    var fa = k === "aces" ? String(ma[k]) : fmtVal(k, ma[k]), fb = k === "aces" ? String(mb[k]) : fmtVal(k, mb[k]);
+    rows.push([M(k).name, M(k).formula, fa, fb, lead,
+      k === "df_rate" ? "雙誤率較高者勝 " + pct(hw) : "較高者勝 " + pct(hw)]);
+  });
+  table(out, ["指標", "公式", "A", "B", "領先", "歷史（" + TOUR_ZH[state.tour] + "｜" + SURF_ZH[state.surf] + "）"], rows, [2, 3]);
+}
+
+/* ---------- source & cleaning ---------- */
+function source() {
+  var p = document.getElementById("src"); p.textContent = "";
+  p.appendChild(document.createTextNode("資料來源：" + D.source.dataset + "，" + D.source.years.join("–") + " 年。原始 GitHub 倉庫已無法存取，改用存檔鏡像並固定於 commit "));
+  var a = h("a", D.source.commit.slice(0, 7), p); a.href = D.source.mirror;
+  p.appendChild(document.createTextNode("。下載時以 SHA-256 雜湊驗證檔案一致；分析程式固定隨機種子 " + D.source.seed + "。"));
+  table(document.getElementById("tb-clean"), ["巡迴賽", "步驟", "剩餘場數", "刪除場數"],
+    D.cleaning_log.map(function (r) { return [r.tour.toUpperCase(), r.step, fmtNum(r.rows_after), fmtNum(r.rows_removed)]; }), [2, 3]);
+}
+
+function render() {
+  seg("f-tour", ["atp", "wta"], "tour", TOUR_ZH);
+  seg("f-surf", ["All"].concat(SURF), "surf", SURF_ZH);
+  document.getElementById("f-n").textContent = "目前：" + fmtNum(S().n_matches) + " 場";
+  chartA(); chartB(); chartC(); chartD(); chartE(); defs(); calc();
+}
+
+var sel = document.getElementById("sel-metric");
+ORDER.forEach(function (k) { var o = h("option", D.metrics[k].name, sel); o.value = k; });
+sel.value = state.metric;
+sel.addEventListener("change", function () { state.metric = sel.value; chartC(); chartE(); });
+
+summary(); source(); buildCalc(); render();
+var mq = window.matchMedia("(prefers-color-scheme: dark)");
+if (mq.addEventListener) mq.addEventListener("change", function () { render(); });
+var rt, lastW = window.innerWidth;
+window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { hideTip(); if (window.innerWidth !== lastW) { lastW = window.innerWidth; render(); } }, 120); });
+})();
+</script>
+</body>
+</html>
