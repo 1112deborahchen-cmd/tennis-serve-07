@@ -79,7 +79,8 @@ def clean(tour):
             df["{}_{}".format(side, k)] = m[k]
 
     keep = (["tour", "season", "match_key", "tourney_id", "tourney_name", "tourney_level", "tourney_date",
-             "surface", "round", "best_of", "score", "winner_name", "loser_name", "winner_rank", "loser_rank"]
+             "surface", "round", "best_of", "score", "winner_id", "loser_id", "winner_name", "loser_name",
+             "winner_rank", "loser_rank"]
             + ["w_" + c for c in RAW_COLS] + ["l_" + c for c in RAW_COLS]
             + ["w_" + k for k in METRICS] + ["l_" + k for k in METRICS])
     return df[keep].reset_index(drop=True), log

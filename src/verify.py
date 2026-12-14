@@ -43,7 +43,55 @@ def hand_check(matches):
     return lines
 
 
-def main(matches):
+# 球員層級手算案例：2023 年 Novak Djokovic（ATP，排名前 50 時的全部場次）
+PLAYER_CHECK = ("atp", "2023", "Novak Djokovic")
+
+
+def players_check(matches, players):
+    """⑥ 球員層級：(a) 分組場次加總 = 2 × 比賽數；(b) 一位球員一季的加總比率用 Fraction 手算。"""
+    lines = ["## ⑤ 球員層級（網頁 ⑥）查證", ""]
+    for tour in C.TOURS:
+        g = players["tours"][tour]["by_group"]["all"]["All"]
+        ranked = sum(r["n"] for r in g if r["group"] != "全部球員")
+        unranked = players["tours"][tour]["unranked"]["all"]["All"]
+        total = int((matches["tour"] == tour).sum()) * 2
+        assert ranked + unranked == total == g[-1]["n"], (tour, ranked, unranked, total)
+        lines.append("- {}：四個排名組場次 {:,} ＋ 無排名 {:,} ＝ {:,} ＝ 2 × 比賽數 ✅".format(
+            tour.upper(), ranked, unranked, total))
+    tour, period, name = PLAYER_CHECK
+    m = matches[(matches["tour"] == tour) & (matches["season"] == int(period))]
+    sums = {c: 0 for c in ["ace", "df", "svpt", "1stIn", "1stWon", "2ndWon"]}
+    n = wins = 0
+    for side, who, won in (("w", "winner", 1), ("l", "loser", 0)):
+        d = m[(m[who + "_name"] == name) & (m[who + "_rank"] <= C.TOP_N)]
+        n += len(d)
+        wins += won * len(d)
+        for c in sums:
+            sums[c] += int(d[side + "_" + c].sum())
+    hand = {"first_in": Fraction(sums["1stIn"], sums["svpt"]),
+            "first_won": Fraction(sums["1stWon"], sums["1stIn"]),
+            "second_won": Fraction(sums["2ndWon"], sums["svpt"] - sums["1stIn"]),
+            "aces": Fraction(sums["ace"], n),
+            "ace_rate": Fraction(sums["ace"], sums["svpt"]),
+            "df_rate": Fraction(sums["df"], sums["svpt"]),
+            "serve_won": Fraction(sums["1stWon"] + sums["2ndWon"], sums["svpt"])}
+    F = players["fields"]
+    row = [r for r in players["tours"][tour]["players"][period]["All"] if r[0] == name][0]
+    assert row[F.index("n")] == n and row[F.index("wins")] == wins, (row, n, wins)
+    lines += ["", "{} {} 年（排名前 {} 時的 {} 場，{} 勝）：原始次數加總後以分數重算，與網頁資料比對（四捨五入到 4 位）。".format(
+        name, period, C.TOP_N, n, wins), "",
+        "| 指標 | 加總後代入 | 手算 | 網頁資料 | 一致 |", "|---|---|---|---|---|"]
+    v = dict(a=sums["ace"], d=sums["df"], sv=sums["svpt"], fi=sums["1stIn"], fw=sums["1stWon"], sw=sums["2ndWon"], n=n)
+    expr = {"first_in": "{fi} ÷ {sv}", "first_won": "{fw} ÷ {fi}", "second_won": "{sw} ÷ ({sv} − {fi})",
+            "aces": "{a} ÷ {n} 場", "ace_rate": "{a} ÷ {sv}", "df_rate": "{d} ÷ {sv}", "serve_won": "({fw} + {sw}) ÷ {sv}"}
+    for k, frac in hand.items():
+        got = row[F.index(k)]
+        assert abs(round(float(frac), 4) - got) < 1e-9, (k, float(frac), got)
+        lines.append("| {} | {} | {:.4f} | {:.4f} | ✅ |".format(METRICS[k][0], expr[k].format(**v), float(frac), got))
+    return lines + [""]
+
+
+def main(matches, players=None):
     out = ["# 自動查證報告", "",
            "資料：{} @ `{}`，{}–{} 年".format(C.MIRROR_REPO, C.MIRROR_COMMIT[:7], C.YEARS[0], C.YEARS[-1]), ""]
 
@@ -106,6 +154,8 @@ def main(matches):
             tour.upper(), "、".join("{} {:.1%}".format(y, v) for y, v in miss.items())))
     out += ["", "缺漏集中在小型賽事與部分年份，屬「來源未記錄」而非隨機遺失，可能讓小型賽事的樣本略少。", ""]
 
+    if players is not None:
+        out += players_check(matches, players)
     out += hand_check(matches)
     (C.OUT_DIR / "verification_report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     return out

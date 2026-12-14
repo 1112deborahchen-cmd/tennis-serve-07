@@ -30,5 +30,12 @@ TOUR_LEVELS = {
 }
 MIN_SERVE_POINTS = 20  # 單方發球分 < 20 的比賽視為資料異常或提前結束
 
+# ---- 球員層級分析（網頁 ⑥：世界排名前 50 名的發球數據）----
+# 排名用「比賽當週」的世界排名（Sackmann winner_rank／loser_rank），不是年終排名。
+RANK_GROUPS = [(1, 10, "前 10 名"), (11, 50, "11–50 名"), (51, 100, "51–100 名"), (101, 10 ** 6, "100 名以外")]
+TOP_N = 50                 # 球員比較表：只收「比賽當下排名前 50」的場次
+PLAYER_MIN_MATCHES = 10    # 球員在該期間至少 10 場（排名前 50 時）才列入，避免小樣本
+RECENT_YEARS = [2023, 2024, 2025]
+
 OUT_DIR = ROOT / "outputs"
 WEB_DATA = ROOT / "web" / "data.json"

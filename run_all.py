@@ -11,6 +11,7 @@ from src import config as C
 from src import download
 from src.analyze import analyze
 from src.clean import build_all
+from src.players import build as build_players
 from src.verify import main as verify
 
 random.seed(C.SEED)
@@ -35,7 +36,8 @@ def main():
     download.main()
     matches, log = build_all()
     result, _ = analyze(matches)
-    verify(matches)
+    result["players"], _ = build_players(matches)
+    verify(matches, result["players"])
     result["cleaning_log"] = log.to_dict(orient="records")
     result["source"] = {
         "dataset": "Jeff Sackmann tennis_atp / tennis_wta（CC BY-NC-SA 4.0）",

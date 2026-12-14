@@ -55,6 +55,7 @@ atp_rank_baseline              0.646
 | `outputs/cleaning_log.csv` | 每個清洗步驟刪除幾場、原因 |
 | `outputs/verification_report.md` | 四步查證＋公式手算核對 |
 | `outputs/verification_sample10.csv` | 抽樣 10 場，供人工比對 ATP 官網 |
+| `outputs/players_top50.csv` | 世界排名前 50 名球員（排名前 50 時至少 10 場）的發球數據，依巡迴賽 × 期間 × 場地 |
 | `web/data.json`、`web/data.js` | 網頁用的彙總數字 |
 
 ### 看網頁
@@ -65,7 +66,7 @@ atp_rank_baseline              0.646
 
 ```
 run_all.py              一鍵重跑
-src/                    config / download / metrics / clean / analyze / verify
+src/                    config / download / metrics / clean / analyze / players / verify
 tests/test_metrics.py   公式單元測試
 web/index.html          互動網頁（純 HTML/SVG/JS，無外部相依）
 data/README.md          原始資料下載方式、授權、雜湊

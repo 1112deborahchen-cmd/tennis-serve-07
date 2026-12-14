@@ -40,6 +40,7 @@ src/download.py       下載＋四件必做事（節流、重試、快取、紀�
 src/metrics.py        指標公式的「唯一真實來源」— 公式只能寫在這裡
 src/clean.py          篩選規則，每一步都寫進 outputs/cleaning_log.csv
 src/analyze.py        較高者勝率、Wilson CI、劑量反應曲線、邏輯迴歸、場地檢定
+src/players.py        球員層級：依比賽當週世界排名分組、排名前 50 名球員比較表（網頁 ⑥）
 src/verify.py         四步查證＋公式手算核對（assert，不通過就中止）
 tests/test_metrics.py 公式單元測試
 web/index.html        互動網頁（純 HTML/SVG/JS，無外部相依）；資料讀 web/data.js
