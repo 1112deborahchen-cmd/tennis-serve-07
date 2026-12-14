@@ -77,6 +77,14 @@ footer { color: var(--ink-2); font-size: 13px; margin-top: 30px; }
 a { color: var(--s1); }
 .hit { fill: transparent; cursor: default; }
 .hit:focus { outline: none; }
+.pf { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 10px 0 2px; }
+input[type=search] { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; width: 170px; }
+.scroll-x { overflow-x: auto; }
+#tb-f2 th, #tb-f2 td { white-space: nowrap; }
+th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; font-weight: 600; text-align: inherit; }
+th button.sort:focus-visible, button.more:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+tr.mark td { background: var(--accent-wash); font-weight: 600; }
+button.more { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
 @media (max-width: 640px) { h1 { font-size: 24px; } .card { padding: 16px 12px; } .filters { position: static; } }
 </style>
 </head>
@@ -139,6 +147,29 @@ a { color: var(--s1); }
     <p>依球季計算所選指標的「數據較高者勝率」（全部場地；上方「場地」篩選不作用於此圖，「指標」與圖 ③ 共用）。</p>
     <div class="chart" id="ch-e"></div>
     <p class="caption" id="cap-e"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-f">
+    <h2 id="h-f">⑥ 世界排名前 50 名的發球數據</h2>
+    <p>把每場比賽拆成兩位球員各一列，用<b>比賽當週的世界排名</b>分組，同組的發球次數加總後再換算比率。上方「巡迴賽」「場地」篩選都會作用；單一球季依場地再拆樣本太少，只提供全部場地。</p>
+    <div class="pf">
+      <label><span class="flabel">期間</span><select id="sel-period"></select></label>
+      <label><span class="flabel">指標</span><select id="sel-pmetric"></select></label>
+      <label><span class="flabel">找球員</span><input id="q-player" type="search" list="dl-player" placeholder="例如 Djokovic" autocomplete="off"></label>
+      <datalist id="dl-player"></datalist>
+    </div>
+    <p class="caption" id="note-f"></p>
+    <h3>排名越前面，發球數據越好嗎？</h3>
+    <div class="chart" id="ch-f1"></div>
+    <p class="caption" id="cap-f1"></p>
+    <details><summary>顯示四個排名組的全部指標</summary><div id="tb-f1"></div></details>
+    <h3>前 50 名球員：發球數據和勝率的關係</h3>
+    <div class="legend" id="lg-f2"></div>
+    <div class="chart" id="ch-f2"></div>
+    <p class="caption" id="cap-f2"></p>
+    <h3>前 50 名球員排行（點欄位標題可排序）</h3>
+    <div id="tb-f2" class="scroll-x"></div>
+    <p><button type="button" class="more" id="btn-more"></button></p>
   </section>
 
   <section class="card" aria-labelledby="h-def">
@@ -576,6 +607,171 @@ function chartE() {
   document.getElementById("cap-e").textContent = TOUR_ZH[state.tour] + "｜全部場地｜" + M(k).name + "：11 季介於 " + pct(mn) + "–" + pct(mxv) + "。2020 年因疫情場次較少。";
 }
 
+/* ---------- section F: players & rank groups ---------- */
+var PL = D.players, PF = PL.fields;
+var pstate = { period: "all", metric: "first_won", q: "", sort: null, desc: true, showAll: false };
+function pSurf() { var per = PL.periods.filter(function (p) { return p.key === pstate.period; })[0]; return per.multi ? state.surf : "All"; }
+function pLabel() { return PL.periods.filter(function (p) { return p.key === pstate.period; })[0].label; }
+function pRows() { return PL.tours[state.tour].players[pstate.period][pSurf()].map(function (r) { var o = {}; PF.forEach(function (f, i) { o[f] = r[i]; }); o.win_rate = o.wins / o.n; return o; }); }
+function pMatch(name) { var q = pstate.q.trim().toLowerCase(); return q.length >= 2 && name.toLowerCase().indexOf(q) >= 0; }
+function pearson(xs, ys) {
+  var n = xs.length, mx = 0, my = 0, sxy = 0, sxx = 0, syy = 0, i;
+  for (i = 0; i < n; i++) { mx += xs[i] / n; my += ys[i] / n; }
+  for (i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); syy += (ys[i] - my) * (ys[i] - my); }
+  return sxy / Math.sqrt(sxx * syy);
+}
+function pdiff(k, v) { var sg = v > 0 ? "+" : v < 0 ? "−" : ""; return isPct(k) ? sg + Math.abs(v * 100).toFixed(1) + " 個百分點" : sg + Math.abs(v).toFixed(1) + " 個"; }
+function pTitle() { return TOUR_ZH[state.tour] + "｜" + SURF_ZH[pSurf()] + "｜" + pLabel(); }
+
+function chartF1() {
+  var k = pstate.metric, G = PL.tours[state.tour].by_group[pstate.period][pSurf()];
+  var groups = G.slice(0, 4), all = G[4];
+  var vals = groups.map(function (g) { return g[k]; }).concat([all[k]]);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = Math.max((hi - lo) * 0.35, isPct(k) ? 0.01 : 0.3);
+  var x0 = lo - pad, x1 = hi + pad;
+  var W = cw("ch-f1"), rowH = 40, top = 26, left = NARROW() ? 96 : 150, right = NARROW() ? 64 : 90, H = top + groups.length * rowH + 34;
+  var svg = svgFor("ch-f1", W, H);
+  svg.setAttribute("aria-label", "四個世界排名組的" + M(k).name + "，" + pTitle());
+  var X = function (v) { return left + (v - x0) / (x1 - x0) * (W - left - right); };
+  niceTicks(x0, x1, NARROW() ? 3 : 6).forEach(function (v) {
+    el("line", { x1: X(v), x2: X(v), y1: top - 6, y2: H - 30, stroke: css("--grid") }, svg);
+    txt(svg, X(v), H - 12, isPct(k) ? pct(v, 0) : v.toFixed(1), { "text-anchor": "middle" });
+  });
+  el("line", { x1: X(all[k]), x2: X(all[k]), y1: top - 10, y2: H - 30, stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  txt(svg, X(all[k]) + 4, top - 14, "全部球員 " + fmtVal(k, all[k]), { fill: css("--ink-2") });
+  groups.forEach(function (g, i) {
+    var y = top + i * rowH + rowH / 2, c = css("--s1");
+    txt(svg, left - 12, y + 5, g.group, { "text-anchor": "end", fill: css("--ink"), "font-size": NARROW() ? 12 : 14, "font-weight": i < 2 ? 600 : 400 });
+    el("line", { x1: X(all[k]), x2: X(g[k]), y1: y, y2: y, stroke: c, "stroke-width": 2, opacity: 0.35 }, svg);
+    var dot = el("circle", { cx: X(g[k]), cy: y, r: 6, fill: c, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    txt(svg, W - 4, y + 5, fmtVal(k, g[k]), { fill: css("--ink"), "font-size": 13, "text-anchor": "end" });
+    var hit = el("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, class: "hit" }, svg);
+    hover(hit, function () {
+      return [{ strong: fmtVal(k, g[k]), text: g.group + "｜" + M(k).name },
+        { text: "與全部球員差 " + pdiff(k, g[k] - all[k]) },
+        { text: "這組的勝率 " + pct(g.win_rate) },
+        { text: fmtNum(g.n) + " 場次（" + fmtNum(g.players) + " 位球員）" }];
+    }, function () { dot.setAttribute("r", 8); }, function () { dot.setAttribute("r", 6); });
+  });
+  var t10 = groups[0][k], out = groups[3][k];
+  var un = PL.tours[state.tour].unranked[pstate.period][pSurf()];
+  document.getElementById("cap-f1").textContent = pTitle() + "｜前 10 名 vs 100 名以外：" + M(k).name + " " + fmtVal(k, t10) + " vs " + fmtVal(k, out) +
+    "（差 " + pdiff(k, t10 - out) + "）。單位是「球員場次」，一場比賽兩位球員各算一次；比賽當週沒有排名的 " + fmtNum(un) + " 個場次不列入。";
+  table(document.getElementById("tb-f1"), ["排名組", "場次", "球員數", "勝率"].concat(ORDER.map(function (m) { return M(m).name; })),
+    G.map(function (g) { return [g.group, fmtNum(g.n), fmtNum(g.players), pct(g.win_rate)].concat(ORDER.map(function (m) { return fmtVal(m, g[m]); })); }),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+}
+
+function chartF2() {
+  var k = pstate.metric, rows = pRows();
+  var W = cw("ch-f2"), H = NARROW() ? 320 : 400, L = 52, R = NARROW() ? 16 : 30, Tp = 16, B = 44;
+  var svg = svgFor("ch-f2", W, H);
+  svg.setAttribute("aria-label", "排名前 50 名球員的" + M(k).name + "與勝率散布圖，" + pTitle());
+  if (rows.length < 3) { txt(svg, W / 2, H / 2, "符合條件的球員太少", { "text-anchor": "middle" }); document.getElementById("cap-f2").textContent = ""; return; }
+  var xs = rows.map(function (r) { return r[k]; }), ys = rows.map(function (r) { return r.win_rate; });
+  var xa = Math.min.apply(null, xs), xb = Math.max.apply(null, xs), xp = (xb - xa) * 0.06;
+  var ya = Math.max(0, Math.min.apply(null, ys) - 0.04), yb = Math.min(1, Math.max.apply(null, ys) + 0.04);
+  var X = function (v) { return L + (v - (xa - xp)) / ((xb + xp) - (xa - xp)) * (W - L - R); };
+  var Y = function (v) { return Tp + (yb - v) / (yb - ya) * (H - Tp - B); };
+  niceTicks(ya, yb, 5).forEach(function (v) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    txt(svg, L - 8, Y(v) + 4, pct(v, 0), { "text-anchor": "end" });
+  });
+  niceTicks(xa - xp, xb + xp, NARROW() ? 4 : 7).forEach(function (v) {
+    txt(svg, X(v), H - B + 18, isPct(k) ? pct(v, 0) : v.toFixed(0), { "text-anchor": "middle" });
+  });
+  txt(svg, (L + W - R) / 2, H - 6, M(k).name + "（排名前 50 時的場次加總）", { "text-anchor": "middle" });
+  txt(svg, 6, Tp - 4, "勝率", {});
+  if (ya < 0.5 && yb > 0.5) el("line", { x1: L, x2: W - R, y1: Y(0.5), y2: Y(0.5), stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  // 最小平方迴歸線（描述趨勢，不是預測）
+  var n = xs.length, mx = xs.reduce(function (a, b) { return a + b; }, 0) / n, my = ys.reduce(function (a, b) { return a + b; }, 0) / n;
+  var b1 = xs.reduce(function (a, x, i) { return a + (x - mx) * (ys[i] - my); }, 0) / xs.reduce(function (a, x) { return a + (x - mx) * (x - mx); }, 0);
+  el("line", { x1: X(xa), y1: Y(my + b1 * (xa - mx)), x2: X(xb), y2: Y(my + b1 * (xb - mx)), stroke: css("--ink-2"), "stroke-width": 1.5 }, svg);
+  var marked = [], c = css("--s1");
+  rows.forEach(function (r) {
+    var m = pMatch(r.name);
+    if (m) { marked.push(r); return; }
+    var dot = el("circle", { cx: X(r[k]), cy: Y(r.win_rate), r: 5, fill: c, "fill-opacity": 0.75, stroke: css("--surface"), "stroke-width": 1.5 }, svg);
+    hover(dot, function () { return pTip(r, k); }, function () { dot.setAttribute("r", 8); }, function () { dot.setAttribute("r", 5); });
+  });
+  // 搜尋到的球員最後畫，蓋在上面並直接標名字
+  marked.forEach(function (r) {
+    var dot = el("circle", { cx: X(r[k]), cy: Y(r.win_rate), r: 8, fill: css("--ink"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+    var left_ = X(r[k]) > W - 160;
+    txt(svg, X(r[k]) + (left_ ? -12 : 12), Y(r.win_rate) + 4, r.name, { fill: css("--ink"), "font-size": 13, "font-weight": 600, "text-anchor": left_ ? "end" : "start" });
+    hover(dot, function () { return pTip(r, k); });
+  });
+  var lg = document.getElementById("lg-f2"); lg.textContent = "";
+  var s1 = h("span", null, lg), d1 = h("span", null, s1, "key-dot"); d1.style.background = c; s1.appendChild(document.createTextNode("一位球員（" + rows.length + " 位）"));
+  if (marked.length) { var s2 = h("span", null, lg), d2 = h("span", null, s2, "key-dot"); d2.style.background = css("--ink"); s2.appendChild(document.createTextNode("搜尋到的球員")); }
+  var s3 = h("span", null, lg); h("span", null, s3, "key-line").style.borderColor = css("--ink-2"); s3.appendChild(document.createTextNode("趨勢線"));
+  var core = ["first_won", "second_won", "first_in", "ace_rate"].map(function (m) { return { m: m, r: pearson(rows.map(function (r) { return r[m]; }), ys) }; });
+  var best = core.slice().sort(function (a, b) { return b.r - a.r; })[0];
+  document.getElementById("cap-f2").textContent = pTitle() + "｜每點是一位球員在「排名前 50 名時」的場次（至少 " + PL.min_matches + " 場）。" + M(k).name + "與勝率的相關係數 r = " + pearson(xs, ys).toFixed(2) +
+    "。四項指標與勝率的相關：" + core.map(function (c) { return M(c.m).name + " " + c.r.toFixed(2); }).join("、") + "，這群球員之間最相關的是" + M(best.m).name + "。" +
+    (best.m !== "first_won" ? "這和上方逐場比較（一發得分率最強）不同，因為兩者回答的問題不同：逐場比較看「同一場誰的發球比較好」，這裡看「長期下來哪種前 50 名球員贏得比較多」。" : "") +
+    "球員越強、遇到的對手也不同，不能解讀成因果。" + (pstate.q.trim().length >= 2 && !marked.length ? "　找不到「" + pstate.q.trim() + "」：可能這段期間排名不在前 50 或場次不足。" : "");
+}
+function pTip(r, k) {
+  return [{ strong: r.name },
+    { text: M(k).name + " " + fmtVal(k, r[k]) + "｜勝率 " + pct(r.win_rate) },
+    { text: r.n + " 場 " + r.wins + " 勝｜排名中位數 " + r.rank_med + "（最高 " + r.rank_best + "）" }];
+}
+
+var PCOLS = [["name", "球員"], ["n", "場次"], ["win_rate", "勝率"], ["rank_med", "排名中位數"]].concat(ORDER.map(function (m) { return [m, M(m).name]; }));
+function tableF2() {
+  var rows = pRows(), key = pstate.sort || pstate.metric, desc = pstate.sort ? pstate.desc : (pstate.metric !== "df_rate");
+  rows.sort(function (a, b) { var x = a[key], y = b[key]; if (typeof x === "string") return desc ? y.localeCompare(x) : x.localeCompare(y); return desc ? y - x : x - y; });
+  rows.forEach(function (r, i) { r.pos = i + 1; });
+  var limit = 20, show = pstate.showAll ? rows : rows.filter(function (r, i) { return i < limit || pMatch(r.name); });
+  var box = document.getElementById("tb-f2"); box.textContent = "";
+  var t = h("table", null, box), tr = h("tr", null, h("thead", null, t));
+  h("th", "#", tr, "num");
+  PCOLS.forEach(function (c, i) {
+    var th = h("th", null, tr, i ? "num" : "");
+    var b = h("button", c[1] + (c[0] === key ? (desc ? " ▼" : " ▲") : ""), th, "sort");
+    b.type = "button";
+    th.setAttribute("aria-sort", c[0] === key ? (desc ? "descending" : "ascending") : "none");
+    b.addEventListener("click", function () {
+      if ((pstate.sort || pstate.metric) === c[0]) { pstate.sort = c[0]; pstate.desc = !desc; } else { pstate.sort = c[0]; pstate.desc = c[0] !== "name" && c[0] !== "rank_med" && c[0] !== "df_rate"; }
+      tableF2(); box.querySelector("th[aria-sort$='ending'] button").focus();
+    });
+  });
+  var tb = h("tbody", null, t);
+  show.forEach(function (r) {
+    var tr2 = h("tr", null, tb, pMatch(r.name) ? "mark" : "");
+    h("td", String(r.pos), tr2, "num");
+    PCOLS.forEach(function (c, i) {
+      var v = r[c[0]], s = c[0] === "name" ? v : c[0] === "n" || c[0] === "rank_med" ? String(v) : c[0] === "win_rate" ? pct(v) : fmtVal(c[0], v);
+      h("td", s, tr2, i ? "num" : "");
+    });
+  });
+  var btn = document.getElementById("btn-more");
+  btn.style.display = rows.length > limit ? "" : "none";
+  btn.textContent = pstate.showAll ? "只顯示前 " + limit + " 位" : "顯示全部 " + rows.length + " 位";
+}
+
+function renderF() {
+  var per = PL.periods.filter(function (p) { return p.key === pstate.period; })[0];
+  document.getElementById("note-f").textContent = (!per.multi && state.surf !== "All") ? "注意：單一球季只提供全部場地，上方的「" + SURF_ZH[state.surf] + "」篩選在這一區不作用。" : "";
+  var dl = document.getElementById("dl-player"); dl.textContent = "";
+  pRows().map(function (r) { return r.name; }).sort().forEach(function (n) { h("option", null, dl).value = n; });
+  chartF1(); chartF2(); tableF2();
+}
+(function initF() {
+  var sp = document.getElementById("sel-period");
+  PL.periods.forEach(function (p) { var o = h("option", p.label, sp); o.value = p.key; });
+  sp.value = pstate.period;
+  sp.addEventListener("change", function () { pstate.period = sp.value; renderF(); });
+  var sm = document.getElementById("sel-pmetric");
+  ORDER.forEach(function (k) { var o = h("option", D.metrics[k].name, sm); o.value = k; });
+  sm.value = pstate.metric;
+  sm.addEventListener("change", function () { pstate.metric = sm.value; pstate.sort = null; renderF(); });
+  var q = document.getElementById("q-player");
+  q.addEventListener("input", function () { pstate.q = q.value; chartF2(); tableF2(); });
+  document.getElementById("btn-more").addEventListener("click", function () { pstate.showAll = !pstate.showAll; tableF2(); });
+})();
+
 /* ---------- definitions ---------- */
 function defs() {
   var s = S();
@@ -638,7 +834,7 @@ function render() {
   seg("f-tour", ["atp", "wta"], "tour", TOUR_ZH);
   seg("f-surf", ["All"].concat(SURF), "surf", SURF_ZH);
   document.getElementById("f-n").textContent = "目前：" + fmtNum(S().n_matches) + " 場";
-  chartA(); chartB(); chartC(); chartD(); chartE(); defs(); calc();
+  chartA(); chartB(); chartC(); chartD(); chartE(); renderF(); defs(); calc();
 }
 
 var sel = document.getElementById("sel-metric");
